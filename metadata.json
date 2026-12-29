@@ -1,0 +1,6 @@
+{
+  "name": "بصير — مساعد ذكي يرى شاشتك",
+  "description": "مساعد ذكاء اصطناعي مجاني ومستمر بذاكرة طويلة المدى وميزة رؤية شاشة الكمبيوتر لحل مشاكل التطبيقات والمواقع خطوة بخطوة.",
+  "requestFramePermissions": ["display-capture", "camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

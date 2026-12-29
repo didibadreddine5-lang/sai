@@ -1,0 +1,275 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function hasParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val == request.time;
+    }
+
+    // --- Validation Blueprints (verbatim bounds from firebase-blueprint.json) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'provider', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'provider', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.email is string && data.email.size() <= 320 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.photoURL is string && data.photoURL.size() <= 1024 &&
+        data.provider is string && data.provider.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'modelMode', 'reasoningDepth', 'voiceName',
+          'enableSearch', 'autoSpeak', 'autoWatchIntervalSec',
+          'globalFacts', 'customPersona', 'darkMode', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'modelMode', 'reasoningDepth', 'voiceName',
+          'enableSearch', 'autoSpeak', 'autoWatchIntervalSec',
+          'globalFacts', 'customPersona', 'darkMode', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.modelMode in ['auto', 'gemini-helium', 'gemini-3.5-flash-lite'] &&
+        data.reasoningDepth in ['fast', 'balanced', 'deep'] &&
+        data.voiceName in ['Zephyr', 'Kore', 'Puck', 'Charon'] &&
+        data.enableSearch is bool &&
+        data.autoSpeak is bool &&
+        data.autoWatchIntervalSec in [8, 15, 30] &&
+        data.globalFacts is string && data.globalFacts.size() <= 4000 &&
+        data.customPersona is string && data.customPersona.size() <= 2000 &&
+        data.darkMode is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserConversation(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'title', 'pinned', 'memorySummary',
+          'compactedCount', 'messages', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'title', 'pinned', 'memorySummary',
+          'compactedCount', 'messages', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.pinned is bool &&
+        data.memorySummary is string && data.memorySummary.size() <= 8000 &&
+        data.compactedCount is number && data.compactedCount >= 0 && data.compactedCount <= 10000 &&
+        data.messages is list && data.messages.size() <= 80 &&
+        (data.messages.size() == 0 || data.messages[0] is map) &&
+        data.clientUpdatedAt is number && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserGame(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'title', 'description', 'html', 'prompt',
+          'editCount', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'title', 'description', 'html', 'prompt',
+          'editCount', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 600 &&
+        data.html is string && data.html.size() >= 1 && data.html.size() <= 160000 &&
+        data.prompt is string && data.prompt.size() <= 1000 &&
+        data.editCount is number && data.editCount >= 0 && data.editCount <= 10000 &&
+        data.clientUpdatedAt is number && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserImage(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'title', 'description', 'prompt', 'style',
+          'sourceModel', 'enhancedPrompt', 'dataUrl', 'mimeType', 'clientCreatedAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'title', 'description', 'prompt', 'style',
+          'sourceModel', 'enhancedPrompt', 'dataUrl', 'mimeType', 'clientCreatedAt', 'createdAt'
+        ]) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 600 &&
+        data.prompt is string && data.prompt.size() <= 1000 &&
+        data.style in ['realistic', 'cartoon', 'pixel', 'minimal', 'neon', 'watercolor'] &&
+        data.sourceModel is string && data.sourceModel.size() <= 120 &&
+        data.enhancedPrompt is string && data.enhancedPrompt.size() <= 1500 &&
+        data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 240000 &&
+        data.mimeType is string && data.mimeType.size() <= 64 &&
+        data.clientCreatedAt is number && data.clientCreatedAt >= 0 &&
+        data.createdAt is timestamp;
+    }
+
+    // --- /users/{userId} (PII Isolated to Owner Only) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && (resource == null || existing().uid == request.auth.uid);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'provider', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && existing().uid == request.auth.uid;
+
+      // --- /users/{userId}/settings/{settingId} ---
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(settingId) && (resource == null || existing().uid == request.auth.uid);
+        allow list: if false;
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          isValidUserSettings(incoming(), userId) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          hasParentProfile(userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          isValidUserSettings(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'modelMode', 'reasoningDepth', 'voiceName',
+            'enableSearch', 'autoSpeak', 'autoWatchIntervalSec',
+            'globalFacts', 'customPersona', 'darkMode', 'updatedAt'
+          ]) &&
+          hasParentProfile(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(settingId) && existing().uid == request.auth.uid;
+      }
+
+      // --- /users/{userId}/conversations/{convId} ---
+      match /conversations/{convId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(convId) && (resource == null || existing().uid == request.auth.uid);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(convId) &&
+          isValidUserConversation(incoming(), userId) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          hasParentProfile(userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(convId) &&
+          isValidUserConversation(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'pinned', 'memorySummary', 'compactedCount', 'messages', 'clientUpdatedAt', 'updatedAt'
+          ]) &&
+          hasParentProfile(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(convId) && existing().uid == request.auth.uid;
+      }
+
+      // --- /users/{userId}/games/{gameId} ---
+      match /games/{gameId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(gameId) && (resource == null || existing().uid == request.auth.uid);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(gameId) &&
+          isValidUserGame(incoming(), userId) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          hasParentProfile(userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(gameId) &&
+          isValidUserGame(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'html', 'prompt', 'editCount', 'clientUpdatedAt', 'updatedAt'
+          ]) &&
+          hasParentProfile(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(gameId) && existing().uid == request.auth.uid;
+      }
+
+      // --- /users/{userId}/images/{imgId} ---
+      match /images/{imgId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(imgId) && (resource == null || existing().uid == request.auth.uid);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(imgId) &&
+          isValidUserImage(incoming(), userId) &&
+          isValidTimestamp(incoming().createdAt) &&
+          hasParentProfile(userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(imgId) &&
+          isValidUserImage(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description']) &&
+          hasParentProfile(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(imgId) && existing().uid == request.auth.uid;
+      }
+    }
+  }
+}

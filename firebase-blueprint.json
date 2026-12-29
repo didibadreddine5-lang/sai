@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile document for an authenticated SIA user (PII isolated to owner only).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Authentication UID."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "User email address (private PII)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Optional profile avatar URL."
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Authentication provider identifier (google.com, apple.com, microsoft.com, password)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "provider", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Private SIA preferences and personal memory instructions for a single user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "modelMode": {
+          "type": "string",
+          "enum": ["auto", "gemini-helium", "gemini-3.5-flash-lite"]
+        },
+        "reasoningDepth": {
+          "type": "string",
+          "enum": ["fast", "balanced", "deep"]
+        },
+        "voiceName": {
+          "type": "string",
+          "enum": ["Zephyr", "Kore", "Puck", "Charon"]
+        },
+        "enableSearch": {
+          "type": "boolean"
+        },
+        "autoSpeak": {
+          "type": "boolean"
+        },
+        "autoWatchIntervalSec": {
+          "type": "number",
+          "enum": [8, 15, 30]
+        },
+        "globalFacts": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "customPersona": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "modelMode",
+        "reasoningDepth",
+        "voiceName",
+        "enableSearch",
+        "autoSpeak",
+        "autoWatchIntervalSec",
+        "globalFacts",
+        "customPersona",
+        "darkMode",
+        "updatedAt"
+      ]
+    },
+    "UserConversation": {
+      "title": "UserConversation",
+      "description": "A private chat conversation owned by a single user with compact message history and memory summary.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "memorySummary": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "compactedCount": {
+          "type": "number"
+        },
+        "messages": {
+          "type": "array",
+          "description": "Bounded native list of up to 80 compact chat message maps."
+        },
+        "clientUpdatedAt": {
+          "type": "number",
+          "description": "Numeric millisecond timestamp for local UI sorting."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "pinned",
+        "memorySummary",
+        "compactedCount",
+        "messages",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserGame": {
+      "title": "UserGame",
+      "description": "A private HTML5 mini-game created or edited by Mick for a single user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "html": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160000
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "editCount": {
+          "type": "number"
+        },
+        "clientUpdatedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "description",
+        "html",
+        "prompt",
+        "editCount",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserImage": {
+      "title": "UserImage",
+      "description": "A private AI-generated image metadata and compact preview saved by a single user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "style": {
+          "type": "string",
+          "enum": ["realistic", "cartoon", "pixel", "minimal", "neon", "watercolor"]
+        },
+        "sourceModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "enhancedPrompt": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240000
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "clientCreatedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "description",
+        "prompt",
+        "style",
+        "sourceModel",
+        "enhancedPrompt",
+        "dataUrl",
+        "mimeType",
+        "clientCreatedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only private user profile containing PII."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Owner-only SIA settings and memory instructions."
+    },
+    "/users/{userId}/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/UserConversation" },
+      "description": "Owner-only saved conversations and compacted memory summaries."
+    },
+    "/users/{userId}/games/{gameId}": {
+      "schema": { "$ref": "#/entities/UserGame" },
+      "description": "Owner-only saved mini-games built with Mick."
+    },
+    "/users/{userId}/images/{imgId}": {
+      "schema": { "$ref": "#/entities/UserImage" },
+      "description": "Owner-only saved generated image previews and metadata."
+    }
+  }
+}
